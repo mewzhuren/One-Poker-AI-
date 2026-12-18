@@ -1,0 +1,14 @@
+{
+  "name": "one-poker-toy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One Poker 单人对战多档 AI、连胜挑战与本地双榜的网页小游戏原型",
+  "scripts": {
+    "start": "node scripts/serve.cjs",
+    "test": "node tests/card.test.js && node tests/engine.test.js && node tests/ai.test.js && node tests/run.test.js && node tests/opponents.test.js && node tests/tracker.test.js && node tests/leaderboard.test.js && node tests/ai-profiles.test.js",
+    "benchmark": "node scripts/benchmark.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

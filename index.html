@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="One Poker：挑战循环登场的 AI 赌徒，累积连胜，登顶双榜的网页小游戏原型">
+    <title>ONE POKER</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <main id="game-container">
+
+        <header class="game-header">
+            <div class="header-top">
+                <h1>ONE POKER</h1>
+                <div class="header-actions">
+                    <button id="leaderboard-button" class="ghost-button" type="button"
+                        aria-haspopup="dialog" aria-expanded="false" aria-controls="leaderboard-modal">
+                        排行榜
+                    </button>
+                    <button id="restart-button" class="ghost-button" type="button">
+                        重新开始
+                    </button>
+                </div>
+            </div>
+            <p class="subtitle">命运，只在翻牌的一瞬间</p>
+            <p class="rule-strip">
+                <span>简化规则 v1</span>
+                <span>底注 1</span>
+                <span>每次加注 +1</span>
+                <span>每轮最多 2 次加注</span>
+                <span>牌堆耗尽按筹码判定</span>
+            </p>
+        </header>
+
+
+        <!-- 连胜赛程 -->
+        <section class="run-hud" aria-label="连胜赛程">
+            <div class="run-metric">
+                <span class="run-label">当前连胜</span>
+                <div class="run-number">
+                    <strong id="streak-count">0</strong><small>场</small>
+                </div>
+            </div>
+
+            <div class="run-trail">
+                <div class="run-trail-head">
+                    <span id="schedule-cycle">第 1 巡</span>
+                    <span id="schedule-position">对手 1 / 5</span>
+                </div>
+                <div id="roster-track" class="roster-track" aria-label="对手顺序"></div>
+                <p class="run-hint">赢下对手继续前进 · 输了清零当前连胜</p>
+            </div>
+
+            <div class="run-metric peak">
+                <span class="run-label">历史峰值</span>
+                <div class="run-number">
+                    <strong id="peak-count">0</strong><small>场</small>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- 对手区域 -->
+        <section class="player opponent" aria-labelledby="opponent-title">
+            <div class="player-heading">
+                <div class="identity">
+                    <h2 id="opponent-title">见习赌徒·阿柴</h2>
+                    <p id="opponent-style" class="persona-line">直觉派 · 难度 ●○○○ · 刚上牌桌，全凭直觉出牌。</p>
+                </div>
+                <span id="ai-turn" class="turn-indicator">等待</span>
+            </div>
+
+            <div id="ai-chips" class="chips">
+                <span class="chips-label">对手筹码</span>
+                <strong class="chips-value">10</strong>
+            </div>
+
+            <div id="ai-hand" class="hand" aria-label="对手手牌"></div>
+
+            <div id="ai-card-info" class="card-info">
+                UP：0 | DOWN：0
+            </div>
+        </section>
+
+
+        <!-- 赌桌中央 -->
+        <section class="table-center">
+
+            <div class="table-meta">
+                <span id="round-label">第 1 轮</span>
+                <span id="bet-info" class="bet-info">底注 1 · 每轮最多加注 2 次</span>
+                <span id="pot" class="pot">底池：0</span>
+            </div>
+
+            <!-- 双方打出的牌 -->
+            <div class="played-cards">
+                <div class="played-card">
+                    <p id="ai-played-label">阿柴</p>
+                    <div id="ai-played" class="card back" aria-label="暗牌">?</div>
+                </div>
+
+                <div class="played-card">
+                    <p>你</p>
+                    <div id="player-played" class="card back" aria-label="暗牌">?</div>
+                </div>
+            </div>
+
+            <!-- 游戏提示 -->
+            <div id="game-message" class="message" role="status" aria-live="polite">
+                正在准备牌局…
+            </div>
+
+            <button id="next-round-button" class="primary-button" type="button" hidden>
+                下一轮
+            </button>
+        </section>
+
+
+        <!-- 玩家区域 -->
+        <section class="player self" aria-labelledby="self-title">
+            <div class="player-heading">
+                <div class="identity">
+                    <h2 id="self-title">你</h2>
+                    <p id="self-nickname" class="persona-line">无名赌徒</p>
+                </div>
+                <span id="player-turn" class="turn-indicator">等待</span>
+            </div>
+
+            <div id="player-chips" class="chips">
+                <span class="chips-label">你的筹码</span>
+                <strong class="chips-value">10</strong>
+            </div>
+
+            <div id="player-hand" class="hand" aria-label="你的手牌"></div>
+
+            <div id="player-card-info" class="card-info">
+                UP：0 | DOWN：0
+            </div>
+        </section>
+
+
+        <!-- 操作区域 -->
+        <section class="controls" aria-label="下注操作">
+            <button id="call-button" type="button" hidden>过牌</button>
+            <button id="raise-button" type="button" hidden>加注</button>
+            <button id="fold-button" class="danger-button" type="button" hidden>弃牌</button>
+        </section>
+
+
+        <!-- 牌局情报：行动、出牌历史、记牌器 -->
+        <section id="intel-panel" class="intel-panel" aria-labelledby="intel-title">
+            <div class="intel-head">
+                <div class="intel-title-wrap">
+                    <p class="eyebrow">桌面观察</p>
+                    <h2 id="intel-title">牌局情报</h2>
+                </div>
+                <div class="intel-stats" aria-label="记牌器摘要">
+                    <span>牌堆 <strong id="deck-remaining">48</strong></span>
+                    <span>已公开 <strong id="discard-count">0</strong></span>
+                    <span>未见牌 <strong id="unseen-count">50</strong></span>
+                </div>
+            </div>
+
+            <div class="intel-tabs" role="tablist" aria-label="牌局档案">
+                <button id="tab-button-actions" class="intel-tab" type="button" role="tab"
+                    aria-selected="true" aria-controls="tab-actions" tabindex="0">
+                    实时行动
+                </button>
+                <button id="tab-button-history" class="intel-tab" type="button" role="tab"
+                    aria-selected="false" aria-controls="tab-history" tabindex="-1">
+                    出牌历史
+                </button>
+                <button id="tab-button-counter" class="intel-tab" type="button" role="tab"
+                    aria-selected="false" aria-controls="tab-counter" tabindex="-1">
+                    记牌器
+                </button>
+            </div>
+
+            <div id="tab-actions" class="intel-tab-panel" role="tabpanel"
+                aria-labelledby="tab-button-actions">
+                <p class="panel-hint">最近发生的动作会追加在下方。选牌只显示“已锁定暗牌”，不会泄露牌面。</p>
+                <ol id="action-feed" class="action-feed" aria-live="polite" aria-label="行动时间线"></ol>
+            </div>
+
+            <div id="tab-history" class="intel-tab-panel" role="tabpanel"
+                aria-labelledby="tab-button-history" hidden>
+                <p class="panel-hint">每一轮结束后，双方打出的牌都会公开并进入弃牌堆。保留的手牌不会显示。</p>
+                <ol id="round-history" class="round-history" aria-label="双方出牌历史"></ol>
+            </div>
+
+            <div id="tab-counter" class="intel-tab-panel" role="tabpanel"
+                aria-labelledby="tab-button-counter" hidden>
+                <div class="counter-top">
+                    <div class="deck-summary">
+                        <span>牌堆剩余</span>
+                        <div><strong id="deck-count-big">48</strong><small>张未发</small></div>
+                    </div>
+                    <div id="unseen-type-summary" class="unseen-type-summary"></div>
+                </div>
+                <p class="counter-note">“牌堆剩余”是还没有发出的牌；“未见牌”还包括对手未公开的手牌。这里只统计你的手牌与已公开信息。</p>
+
+                <h3 class="counter-heading">未见牌分布 <span>按点数 · 牌堆 + 对手未公开的手牌</span></h3>
+                <div id="unseen-grid" class="unseen-grid" role="group" aria-label="未见牌分布"></div>
+
+                <h3 class="counter-heading">弃牌堆 <span id="discard-pile-count"></span></h3>
+                <div id="discard-pile" class="discard-pile" role="list" aria-label="弃牌堆"></div>
+            </div>
+        </section>
+
+        <footer class="game-footer">
+            <p>2 可以击败 A；同点数平局。弃牌也会亮牌并补一张牌。</p>
+            <p>每一轮的出牌顺序交替，先手方先选牌、先行动。</p>
+            <p class="footer-note">赢一局可选继续或见好就收；失败清零当前连胜，不抹去已留名的峰值。</p>
+        </footer>
+    </main>
+
+
+    <!-- 对局结算：胜利后必须由玩家选择继续或收手 -->
+    <div id="result-modal" class="modal-backdrop" hidden>
+        <section class="modal-card result-card" role="dialog" aria-modal="true"
+            aria-labelledby="result-title">
+            <p id="result-eyebrow" class="eyebrow"></p>
+            <h2 id="result-title"></h2>
+            <div class="result-hero" aria-live="polite">
+                <span id="result-hero-label"></span>
+                <strong id="result-hero-number"></strong>
+                <span id="result-hero-unit"></span>
+            </div>
+            <p id="result-summary" class="result-summary"></p>
+            <p id="result-note" class="result-note"></p>
+            <div id="result-actions" class="result-actions"></div>
+        </section>
+    </div>
+
+
+    <!-- 双排行榜与昵称 -->
+    <div id="leaderboard-modal" class="modal-backdrop modal-top" hidden>
+        <section class="modal-card leaderboard-card" role="dialog" aria-modal="true"
+            aria-labelledby="leaderboard-title">
+            <div class="modal-heading">
+                <div>
+                    <p class="eyebrow">ONE POKER · 荣誉簿</p>
+                    <h2 id="leaderboard-title">赌桌双榜</h2>
+                </div>
+                <button id="leaderboard-close" class="icon-button" type="button" aria-label="关闭排行榜">×</button>
+            </div>
+
+            <p id="leaderboard-source" class="leaderboard-source" role="status"></p>
+
+            <div class="leaderboard-grid">
+                <section class="board-panel board-peak" aria-labelledby="peak-board-title">
+                    <div class="board-title-row">
+                        <h3 id="peak-board-title">破阵榜</h3>
+                        <span>最高连胜</span>
+                    </div>
+                    <p class="board-description">记录达到过的最高连胜。失败会清零当前连胜，但不会抹去已经留下的峰值。</p>
+                    <ol id="peak-board" class="board-list" aria-label="破阵榜排名"></ol>
+                </section>
+
+                <section class="board-panel board-settled" aria-labelledby="settled-board-title">
+                    <div class="board-title-row">
+                        <h3 id="settled-board-title">知止榜</h3>
+                        <span>主动结算</span>
+                    </div>
+                    <p class="board-description">只记录赢后主动选择见好就收的连胜数；惜败不计入此榜。</p>
+                    <ol id="settled-board" class="board-list" aria-label="知止榜排名"></ol>
+                </section>
+            </div>
+
+            <div class="name-editor">
+                <label for="player-name-input">挑战者昵称</label>
+                <div class="name-editor-row">
+                    <input id="player-name-input" type="text" maxlength="12" autocomplete="off"
+                        spellcheck="false" placeholder="无名赌徒">
+                    <button id="save-name-button" class="controls-button" type="button">保存昵称</button>
+                </div>
+                <p id="name-save-status" class="name-save-status" role="status"></p>
+            </div>
+
+            <p class="api-note">排行榜先保存在本机浏览器。「Bilibili 全网榜」适配接口已预留，授权接入后再同步全网成绩。</p>
+
+            <div class="modal-footer">
+                <button id="leaderboard-done-button" class="primary-button" type="button">回到牌桌</button>
+            </div>
+        </section>
+    </div>
+
+
+    <!-- 无构建依赖：按顺序加载随机数、牌、规则引擎、AI、名册、赛程、记牌器、榜单与界面控制器 -->
+    <script src="js/rng.js"></script>
+    <script src="js/card.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/ai.js"></script>
+    <script src="js/opponents.js"></script>
+    <script src="js/run.js"></script>
+    <script src="js/tracker.js"></script>
+    <script src="js/leaderboard.js"></script>
+    <script src="js/main.js"></script>
+
+</body>
+
+</html>
